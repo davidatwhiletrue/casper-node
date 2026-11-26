@@ -4690,6 +4690,44 @@ where
         Ok(Ok(()))
     }
 
+    fn get_action_thresholds(
+        &mut self,
+        account_hash: AccountHash,
+        result_size_ptr: u32,
+    ) -> Result<Result<(), ApiError>, Trap> {
+        if !self.can_write_to_host_buffer() {
+            return Ok(Err(ApiError::HostBufferFull));
+        }
+
+        let thresholds = match self.context.read_gs(&Key::Account(account_hash))? {
+            Some(StoredValue::Account(account)) => {
+                ActionThresholds::from(account.action_thresholds().clone())
+            }
+            Some(StoredValue::CLValue(cl_value)) => {
+                let key = CLValue::to_t::<Key>(&cl_value).map_err(ExecError::CLValue)?;
+                let entity = self.context.read_gs_typed::<AddressableEntity>(&key)?;
+                entity.action_thresholds().clone()
+            }
+            Some(_) => {
+                return Err(ExecError::UnexpectedKeyVariant(Key::Account(account_hash)).into());
+            }
+            None => return Ok(Err(ApiError::ValueNotFound)),
+        };
+
+        let value = CLValue::from_t(thresholds).map_err(ExecError::CLValue)?;
+        let length: u32 = match value.inner_bytes().len().try_into() {
+            Ok(length) => length,
+            Err(_) => return Ok(Err(ApiError::OutOfMemory)),
+        };
+        if let Err(error) = self.write_host_buffer(value) {
+            return Ok(Err(error));
+        }
+        self.try_get_memory()?
+            .set(result_size_ptr, &length.to_le_bytes())
+            .map_err(|error| ExecError::Interpreter(error.into()))?;
+        Ok(Ok(()))
+    }
+
     fn prune(&mut self, key: Key) {
         self.context.prune_gs_unsafe(key);
     }

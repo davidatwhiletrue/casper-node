@@ -1032,4 +1032,19 @@ extern "C" {
         total_keys: *mut usize,
         result_size: *mut usize,
     ) -> i32;
+
+    /// Reads an account's action thresholds into the host buffer.
+    ///
+    /// Returns the standard API status, including `ValueNotFound` for a missing account and
+    /// `HostBufferFull` if the buffer is occupied. On success the payload is three bytes, ordered
+    /// deployment, upgrade management, key management. Consume it with `casper_read_host_buffer`.
+    ///
+    /// * `account_hash_ptr` - pointer to a bytesrepr-serialized `AccountHash`, without a `Key` tag
+    /// * `account_hash_size` - serialized account hash length (32 bytes)
+    /// * `result_size` - output pointer to the payload length (a little-endian Wasm32 `u32`)
+    pub fn casper_read_action_thresholds(
+        account_hash_ptr: *const u8,
+        account_hash_size: usize,
+        result_size: *mut usize,
+    ) -> i32;
 }

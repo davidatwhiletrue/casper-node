@@ -281,6 +281,10 @@ impl ModuleImportResolver for RuntimeModuleImportResolver {
                 Signature::new(&[ValueType::I32; 4][..], Some(ValueType::I32)),
                 FunctionIndex::ReadAssociatedKeys.into(),
             ),
+            "casper_read_action_thresholds" => FuncInstance::alloc_host(
+                Signature::new(&[ValueType::I32; 3][..], Some(ValueType::I32)),
+                FunctionIndex::ReadActionThresholds.into(),
+            ),
             "casper_alt_bn128_add" => FuncInstance::alloc_host(
                 Signature::new(&[ValueType::I32; 3][..], Some(ValueType::I32)),
                 FunctionIndex::AltBn128Add.into(),

@@ -1,6 +1,6 @@
 //! This module contains types and functions for managing action thresholds.
 
-use alloc::vec::Vec;
+use alloc::{boxed::Box, vec::Vec};
 
 #[cfg(feature = "datasize")]
 use datasize::DataSize;
@@ -12,6 +12,7 @@ use crate::{
     account::{ActionThresholds as AccountActionThresholds, SetThresholdFailure},
     addressable_entity::{ActionType, Weight, WEIGHT_SERIALIZED_LENGTH},
     bytesrepr::{self, Error, FromBytes, ToBytes},
+    CLType, CLTyped,
 };
 
 /// Thresholds that have to be met when executing an action of a certain type.
@@ -132,8 +133,19 @@ impl From<AccountActionThresholds> for ActionThresholds {
         Self {
             deployment: Weight::new(value.deployment.value()),
             key_management: Weight::new(value.key_management.value()),
+            // Legacy accounts do not store an upgrade-management threshold.
             upgrade_management: Weight::new(1),
         }
+    }
+}
+
+impl CLTyped for ActionThresholds {
+    fn cl_type() -> CLType {
+        CLType::Tuple3([
+            Box::new(CLType::U8),
+            Box::new(CLType::U8),
+            Box::new(CLType::U8),
+        ])
     }
 }
 
@@ -187,6 +199,41 @@ pub mod gens {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::CLValue;
+
+    #[test]
+    fn action_thresholds_cl_value_transport() {
+        let thresholds =
+            ActionThresholds::new(Weight::new(2), Weight::new(3), Weight::new(5)).unwrap();
+        let expected_type = CLType::Tuple3([
+            Box::new(CLType::U8),
+            Box::new(CLType::U8),
+            Box::new(CLType::U8),
+        ]);
+        assert_eq!(ActionThresholds::cl_type(), expected_type);
+        assert_eq!(thresholds.to_bytes().unwrap(), [2, 3, 5]);
+        let mut written = Vec::new();
+        thresholds.write_bytes(&mut written).unwrap();
+        assert_eq!(written, [2, 3, 5]);
+        assert_eq!(thresholds.serialized_length(), 3);
+        bytesrepr::test_serialization_roundtrip(&thresholds);
+
+        let value = CLValue::from_t(thresholds.clone()).unwrap();
+        assert_eq!(value.cl_type(), &expected_type);
+        assert_eq!(value.inner_bytes().as_slice(), &[2, 3, 5]);
+        assert_eq!(value.into_t::<ActionThresholds>().unwrap(), thresholds);
+    }
+
+    #[test]
+    fn action_thresholds_legacy_conversion() {
+        let legacy = AccountActionThresholds::new(
+            crate::account::Weight::new(2),
+            crate::account::Weight::new(5),
+        )
+        .unwrap();
+        let thresholds = ActionThresholds::from(legacy);
+        assert_eq!(thresholds.to_bytes().unwrap(), [2, 1, 5]);
+    }
 
     #[test]
     fn should_create_new_action_thresholds() {

@@ -13,6 +13,10 @@ All notable changes to this project will be documented in this file.  The format
 
 ### Added
 
+- Wasm V1 `casper_read_action_thresholds` for reading any account's current thresholds.
+  Missing accounts return `ValueNotFound`; legacy accounts use upgrade-management
+  compatibility value `1`. This development import reuses the `read_value` gas schedule.
+
 - Calling wasm adds additional execution journal entries. For each wasm execution there will be
   a `TransformKindV2::EntryPointCalled` and a corresponding `TransformKindV2::Ret` written.
   `EntryPointCalled` is keyed under the **caller** and `Ret` is keyed under the **callee**

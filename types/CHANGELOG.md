@@ -14,6 +14,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- `CLTyped` for addressable-entity `ActionThresholds`, using the existing three-byte
+  deployment, upgrade-management, key-management serialization as a tuple of `U8`s.
+
 - in enum TransformKindV2:
   - new variant `EntryPointCalled`
   - new variant `Ret`

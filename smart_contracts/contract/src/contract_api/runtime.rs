@@ -4,7 +4,7 @@ use alloc::{collections::BTreeSet, vec, vec::Vec};
 use core::mem::MaybeUninit;
 
 use crate::{contract_api, ext_ffi, unwrap_or_revert::UnwrapOrRevert};
-use casper_types::addressable_entity::AssociatedKeys;
+use casper_types::addressable_entity::{ActionThresholds, AssociatedKeys};
 use casper_types::{
     account::AccountHash,
     api_error,
@@ -529,6 +529,30 @@ pub fn read_associated_keys(account_hash: AccountHash) -> AssociatedKeys {
         return AssociatedKeys::default();
     }
 
+    let bytes = read_host_buffer(result_size).unwrap_or_revert();
+    bytesrepr::deserialize(bytes).unwrap_or_revert()
+}
+
+/// Returns the current action thresholds of the given account.
+///
+/// Any account can be queried from session code or a stored Wasm V1 contract, without owning it
+/// or providing its signatures. Legacy accounts preserve their deployment and key-management
+/// thresholds and report the compatibility value `1` for upgrade management, which they do not
+/// store. Reverts with [`ApiError::ValueNotFound`] if the account does not exist, and reverts on
+/// other host API or deserialization errors.
+///
+/// Requires an execution engine providing the `casper_read_action_thresholds` host import.
+pub fn read_action_thresholds(account_hash: AccountHash) -> ActionThresholds {
+    let (account_hash_ptr, account_hash_size, _bytes) = contract_api::to_ptr(account_hash);
+    let mut result_size = 0usize;
+    let ret = unsafe {
+        ext_ffi::casper_read_action_thresholds(
+            account_hash_ptr,
+            account_hash_size,
+            &mut result_size as *mut usize,
+        )
+    };
+    api_error::result_from(ret).unwrap_or_revert();
     let bytes = read_host_buffer(result_size).unwrap_or_revert();
     bytesrepr::deserialize(bytes).unwrap_or_revert()
 }

@@ -1137,6 +1137,25 @@ where
                 Ok(Some(RuntimeValue::I32(api_error::i32_from(ret))))
             }
 
+            FunctionIndex::ReadActionThresholds => {
+                // Input: serialized AccountHash pointer and size; output: payload-size pointer.
+                let (account_hash_ptr, account_hash_size, result_size_ptr): (u32, u32, u32) =
+                    Args::parse(args)?;
+                // Development patch: reuse the read-value schedule with the same three-argument
+                // ABI. A dedicated schedule can be introduced during upstream integration.
+                self.charge_host_function_call(
+                    &host_function_costs.read_value,
+                    [account_hash_ptr, account_hash_size, result_size_ptr],
+                )?;
+                let account_hash: AccountHash = {
+                    let bytes =
+                        self.bytes_from_mem(account_hash_ptr, account_hash_size as usize)?;
+                    bytesrepr::deserialize_from_slice(bytes).map_err(ExecError::BytesRepr)?
+                };
+                let ret = self.get_action_thresholds(account_hash, result_size_ptr)?;
+                Ok(Some(RuntimeValue::I32(api_error::i32_from(ret))))
+            }
+
             FunctionIndex::DictionaryGetFuncIndex => {
                 // args(0) = pointer to uref in Wasm memory
                 // args(1) = size of uref in Wasm memory

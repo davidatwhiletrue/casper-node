@@ -17,6 +17,7 @@ mod main_purse;
 mod mint_purse;
 mod multisig_authorization;
 mod named_dictionaries;
+mod read_action_thresholds;
 mod recover_secp256k1;
 mod revert;
 mod runtime;
